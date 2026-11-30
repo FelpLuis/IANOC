@@ -35,6 +35,12 @@ modelo de linguagem externo, sem chave e sem limite de uso (`backend/src/noc/nat
   guia (só http/https). Não há controle da máquina.
 - **Administrador master:** `IANOC_ADMIN_USER`/`IANOC_ADMIN_PASSWORD` criam o usuário local com troca
   de senha obrigatória no primeiro acesso; a senha fica só como hash em `usuarios.json`.
+- **Mapa da cidade na TV** (`/tv/cubatao`): a rede óptica inteira de Cubatão numa tela só, feita
+  para TV de parede (43", 1080p ou 4K, tela cheia). `mapa.ts` lê o KML/KMZ exportado do mapa do NOC
+  em `knowledge/mapas/` (o arquivo mais novo, ou `MAPA_KML`), recorta a cidade e desenha cabos na cor
+  do bairro, backbone em destaque, CTOs, CEOs e reservas técnicas. Ao lado: totais, bairros por CTO
+  e alarmes do Zabbix que citam a cidade ou um bairro (o bairro pisca no mapa). Para atualizar o
+  mapa, troque o KML em `knowledge/mapas/`. Outras cidades: acrescente o retângulo em `CIDADES`.
 - **Topologia 3D** ("gere a topologia 3D da rede", "mapa da rede"): `topology.ts` junta o backbone
   cadastrado (NOC ou sementes) com os hosts de infraestrutura do Zabbix (grupos Links/OLTs e
   prefixos 18400/18401/18450) e o estado dos alarmes. Hosts sem enlace cadastrado ligam-se ao
