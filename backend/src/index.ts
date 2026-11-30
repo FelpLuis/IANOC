@@ -21,6 +21,7 @@ import multer from 'multer';
 import { adicionarArquivo as kbAdicionar, caminhoArquivo as kbCaminho, listar as kbListar, obter as kbObter, remover as kbRemover, type KbTipo } from './noc/kb.js';
 import { gerarDocumento, lerIdentidade, salvarIdentidade } from './noc/documento.js';
 import { inscreverTv, rodadaDeVoz } from './noc/tv.js';
+import { alarmesDaCidade, mapaDaCidade } from './noc/mapa.js';
 import { guardarImagem } from './noc/imagens.js';
 import { cancelar as cancelarAcao, confirmar as confirmarAcao } from './noc/acoes.js';
 import { acessoPublico, authenticateUpgrade, authEnabled, clientIp, ipAllowed, handleLogin, handleLogout, handleMe, handlePassword, requireAuth, type SessionUser } from './auth.js';
@@ -317,6 +318,22 @@ app.get('/api/noc/status', async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : 'Falha ao ler status' });
+  }
+});
+
+// Mapa da rede óptica de uma cidade para a tela de parede (/tv/cubatao), lido do KML em knowledge/mapas/.
+app.get('/api/noc/mapa/:cidade', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-cache').json(await mapaDaCidade(req.params.cidade.toLowerCase()));
+  } catch (error) {
+    res.status(404).json({ error: error instanceof Error ? error.message : 'Mapa indisponível' });
+  }
+});
+app.get('/api/noc/mapa/:cidade/alarmes', async (req, res) => {
+  try {
+    res.json(await alarmesDaCidade(req.params.cidade.toLowerCase()));
+  } catch (error) {
+    res.status(502).json({ error: error instanceof Error ? error.message : 'Falha ao ler alarmes' });
   }
 });
 
