@@ -21,6 +21,8 @@ export interface MapaCidade {
   arquivo: string;
   atualizadoEm: string;
   limites: { sul: number; norte: number; oeste: number; leste: number };
+  /** Recorte mostrado na TV (o que fica fora, como o backbone até Posto Aldo, é cortado). */
+  vista?: { sul: number; norte: number; oeste: number; leste: number };
   projetos: ProjetoMapa[];
   linhas: LinhaMapa[];
   pontos: PontoMapa[];
@@ -28,8 +30,10 @@ export interface MapaCidade {
 }
 
 /** Retângulo de cada cidade (sul, norte, oeste, leste). Cubatão: Casqueiro/Caraguatá até Vila Natal, Cota 200 e Posto Aldo. */
-export const CIDADES: Record<string, { nome: string; sul: number; norte: number; oeste: number; leste: number }> = {
-  cubatao: { nome: 'Cubatão', sul: -23.945, norte: -23.82, oeste: -46.49, leste: -46.355 },
+type Caixa = { sul: number; norte: number; oeste: number; leste: number };
+export const CIDADES: Record<string, Caixa & { nome: string; vista?: Caixa }> = {
+  // vista: de Cota 200 a Piratininga, de Vila Elizabeth a Ilha Caraguatá (núcleo da rede, sem Posto Aldo).
+  cubatao: { nome: 'Cubatão', sul: -23.945, norte: -23.82, oeste: -46.49, leste: -46.355, vista: { sul: -23.9415, norte: -23.8685, oeste: -46.4825, leste: -46.372 } },
 };
 
 const dirMapas = () => path.join(nocConfig.knowledge.docsDir, 'mapas');
@@ -239,6 +243,7 @@ export async function mapaDaCidade(cidade: string): Promise<MapaCidade> {
     arquivo: path.basename(arquivo),
     atualizadoEm: new Date(st.mtimeMs).toISOString(),
     limites: { sul: lim.sul, norte: lim.norte, oeste: lim.oeste, leste: lim.leste },
+    ...(lim.vista ? { vista: lim.vista } : {}),
     projetos,
     linhas,
     pontos,

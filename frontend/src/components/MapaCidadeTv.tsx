@@ -17,6 +17,7 @@ interface Ponto { n: string; t: 'cto' | 'ceo' | 'reserva' | 'predio' | 'outro'; 
 interface Projeto { nome: string; centro: P; cto: number; ceo: number; cabos_m: number }
 interface Mapa {
   cidade: string; arquivo: string; atualizadoEm: string;
+  vista?: { sul: number; norte: number; oeste: number; leste: number };
   projetos: Projeto[]; linhas: Linha[]; pontos: Ponto[];
   resumo: { cto: number; ceo: number; reserva: number; outros: number; cabos: number; cabos_km: number };
 }
@@ -99,7 +100,7 @@ export function MapaCidadeTv({ cidade }: { cidade: string }) {
     const xy = ([la, lo]: P) => [((lo - oeste) * k) * esc, (norte - la) * esc] as const;
     const caminho = (p: P[]) => p.map((q, i) => { const [x, y] = xy(q); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('');
     const metrosPorUnidade = (alt * 110540) / H;
-    // Vista principal: onde estão 98% das CTOs (as pontas longas do backbone ficam no mapa de localização).
+    // Vista principal: onde estão 98% das CTOs (ou o recorte fixo da cidade, abaixo).
     const ctos = mapa.pontos.filter((p) => p.t === 'cto').map((p) => xy(p.p));
     const pct = (v: number[], q: number) => { const o = [...v].sort((a, b) => a - b); return o[Math.min(o.length - 1, Math.max(0, Math.floor(q * (o.length - 1))))]; };
     const xs = ctos.map((c) => c[0]), ys = ctos.map((c) => c[1]);
@@ -107,6 +108,12 @@ export function MapaCidadeTv({ cidade }: { cidade: string }) {
     let vx0 = Math.max(0, pct(xs, 0.01) - m), vx1 = Math.min(W, pct(xs, 0.99) + m);
     let vy0 = Math.max(0, pct(ys, 0.01) - m), vy1 = Math.min(H, pct(ys, 0.99) + m);
     if (!ctos.length) { vx0 = 0; vx1 = W; vy0 = 0; vy1 = H; }
+    // Recorte fixo da cidade, quando o servidor define um.
+    if (mapa.vista) {
+      const [ax, ay] = xy([mapa.vista.norte, mapa.vista.oeste]);
+      const [bx, by] = xy([mapa.vista.sul, mapa.vista.leste]);
+      vx0 = ax; vy0 = ay; vx1 = bx; vy1 = by;
+    }
     return { H, xy, caminho, metrosPorUnidade, vista: { x: vx0, y: vy0, w: vx1 - vx0, h: vy1 - vy0 } };
   }, [mapa]);
 
@@ -136,6 +143,7 @@ export function MapaCidadeTv({ cidade }: { cidade: string }) {
   const ocupados: Array<[number, number, number, number]> = [];
   for (const p of bairros) {
     const [cx, cy] = xy(p.centro);
+    if (cx < vista.x || cx > vista.x + vista.w || cy < vista.y || cy > vista.y + vista.h) continue;
     const fs = (p.cto >= 100 ? 17 : p.cto >= 40 ? 14 : 12) * r;
     const w = p.nome.length * fs * 0.62 + 4 * r, h = fs * 1.75;
     const tentativas = [[0, 0], [0, -h], [0, h], [w * 0.6, 0], [-w * 0.6, 0], [0, -2 * h], [0, 2 * h]];
@@ -156,8 +164,10 @@ export function MapaCidadeTv({ cidade }: { cidade: string }) {
       <div className="relative h-full flex-1 p-[1.6vh]">
         <svg viewBox={`${vista.x} ${vista.y} ${vista.w} ${vista.h}`} preserveAspectRatio="xMidYMid meet" className="h-full w-full">
           <defs>
+            <clipPath id="recorte"><rect x={vista.x} y={vista.y} width={vista.w} height={vista.h} /></clipPath>
             <filter id="brilho" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation={2.2 * r} result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
           </defs>
+          <g clipPath="url(#recorte)">
           {/* grade de 1 km */}
           <g stroke="rgba(148,163,184,0.06)" strokeWidth={0.6 * r}>
             {Array.from({ length: Math.ceil(W / escalaKm) + 1 }, (_, i) => <line key={`v${i}`} x1={i * escalaKm} y1={0} x2={i * escalaKm} y2={H} />)}
@@ -193,6 +203,7 @@ export function MapaCidadeTv({ cidade }: { cidade: string }) {
             })}
           </g>
 
+          </g>
           {/* escala e norte */}
           <g transform={`translate(${vista.x + 14 * r} ${vista.y + vista.h - 12 * r})`} fontFamily="ui-monospace, monospace" fontSize={11 * r} fill="#94a3b8">
             <line x1={0} y1={0} x2={escalaKm} y2={0} stroke="#94a3b8" strokeWidth={1.2 * r} />
@@ -206,16 +217,6 @@ export function MapaCidadeTv({ cidade }: { cidade: string }) {
           </g>
         </svg>
 
-        {/* localização: a rede inteira, com o recorte da vista principal */}
-        <div className="absolute left-[2vh] top-[2vh] rounded-[1vh] border border-white/10 bg-slate-950/85 p-[0.8vh]" style={{ width: '24vh' }}>
-          <svg viewBox={`${-10} ${-10} ${W + 20} ${H + 20}`} className="block w-full">
-            <g fill="none" strokeLinecap="round">
-              {ordenadas.map((l, i) => <path key={i} d={caminho(l.p)} stroke={cor(l.pj)} strokeWidth={BACKBONE.test(l.pj) ? 5 : 3} strokeOpacity={0.8} />)}
-            </g>
-            <rect x={vista.x} y={vista.y} width={vista.w} height={vista.h} fill="rgba(34,211,238,0.06)" stroke="#22d3ee" strokeWidth={4} strokeDasharray="14 8" />
-          </svg>
-          <div className="mt-[0.4vh] text-center font-mono uppercase tracking-widest text-slate-500" style={{ fontSize: '1vh' }}>rede inteira</div>
-        </div>
       </div>
 
       {/* Painel lateral */}
