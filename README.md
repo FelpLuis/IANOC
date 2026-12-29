@@ -94,7 +94,7 @@ por texto ou voz, em qualquer `LLM_PROVIDER` e sem chave de IA. Cada usuário s�
 
 Tudo fica em `<dados>/pessoal.json`, em texto aberto; senha, token, CPF e cartão são recusados.
 
-**Echo Dot:** "Alexa, abre minha nia" e pergunte à NIA sem tela; o Claude responde com as ferramentas do NOC.
+**Echo Dot:** "Alexa, abre minha nia" e pergunte à NIA sem tela; responde o motor nativo, sem chave de IA nem custo.
 Configuração em [docs/alexa/README.md](docs/alexa/README.md).
 
 **Voz:** botão de microfone no chat (Chrome/Edge reconhecem fala em pt-BR) e leitura das
