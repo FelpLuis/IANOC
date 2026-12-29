@@ -20,7 +20,9 @@ import { warmKokoro } from './noc/kokoro.js';
 import multer from 'multer';
 import { adicionarArquivo as kbAdicionar, caminhoArquivo as kbCaminho, listar as kbListar, obter as kbObter, remover as kbRemover, type KbTipo } from './noc/kb.js';
 import { gerarDocumento, lerIdentidade, salvarIdentidade } from './noc/documento.js';
-import { inscreverTv, rodadaDeVoz } from './noc/tv.js';
+import { handleAlexa } from './noc/alexa.js';
+import { anotacoesSobre, entregarLembretes, pessoal } from './noc/pessoal.js';
+import { ehTela, inscreverTv, rodadaDeVoz } from './noc/tv.js';
 import { alarmesDaCidade, mapaDaCidade } from './noc/mapa.js';
 import { guardarImagem } from './noc/imagens.js';
 import { cancelar as cancelarAcao, confirmar as confirmarAcao } from './noc/acoes.js';
@@ -67,6 +69,8 @@ const PROJECT_ROUTES = ['/agent/scan', '/agent/scan-all', '/agent/discover', '/a
 const PROJECT_WS_TYPES = new Set(['scan', 'scan_all', 'get_files', 'execute_action']);
 
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
+// Echo Dot: vem dos servidores da Amazon, sem login e fora de IANOC_ALLOWED_IPS; vale a assinatura do pedido (noc/alexa.ts).
+if (process.env.ALEXA_SKILL_ID) app.post('/api/alexa', express.raw({ type: 'application/json', limit: '64kb' }), handleAlexa);
 // Antes de tudo (inclusive da tela de login): só os IPs liberados em IANOC_ALLOWED_IPS.
 app.use((req, res, next) => {
   if (ipAllowed(req.socket.remoteAddress, req.headers['x-forwarded-for'], req.headers['x-forwarded-proto'])) return next();
@@ -517,6 +521,20 @@ wss.on('connection', (ws, req) => {
   });
 });
 
+// Lembretes vencidos vão para as abas de quem pediu; tela de TV não conta, ninguém responde por ela.
+setInterval(() => {
+  const abas = [...clients].filter(([, ws]) => ws.readyState === WebSocket.OPEN && !ehTela(ws)).map(([id, ws]) => ({ usuario: usuarioDe(id), ws }));
+  try {
+    entregarLembretes(new Set(abas.map((a) => a.usuario)), (usuario, r) => {
+      for (const a of abas) if (a.usuario === usuario) sendToClient(a.ws, { type: 'lembrete', payload: { message: r.texto, falar: r.falar } });
+    });
+  } catch (error) {
+    console.error('[lembretes]', error);
+  }
+}, 15_000).unref();
+
+const usuarioDe = (clientId: string) => (clientUsers.get(clientId) ?? 'anônimo').toLowerCase();
+
 async function handleWebSocketMessage(clientId: string, ws: WebSocket, message: { type: string; payload: unknown }): Promise<void> {
   // O frontend espera o requestId de volta para resolver a promessa daquela chamada.
   const requestId = (message.payload as { requestId?: string } | null)?.requestId;
@@ -536,6 +554,22 @@ async function handleWebSocketMessage(clientId: string, ws: WebSocket, message: 
       console.log(`[chat] ${clientUsers.get(clientId)}: ${String(request.message).slice(0, 200).replace(/\s+/g, ' ')}`);
       
       sendToClient(ws, { type: 'chat_start', payload: { message: request.message } });
+      // Anotação, lembrete, rotina ou briefing: respondido aqui, sem ir para a TV nem para o histórico comum.
+      if (!request.imagens.length) {
+        try {
+          const r = await pessoal(usuarioDe(clientId), String(request.message), (event) => sendToClient(ws, { type: event.type, payload: event }));
+          if ('resposta' in r) {
+            sendToClient(ws, { type: 'chat_response', payload: { message: r.resposta.texto, metadata: { falar: r.resposta.falar } } }, requestId);
+            break;
+          }
+          request.message = r.pergunta;
+          request.anotacoes = anotacoesSobre(usuarioDe(clientId), r.pergunta);
+        } catch (error) {
+          console.error('[pessoal]', error);
+          sendToClient(ws, { type: 'chat_response', payload: { message: '⚠️ Não consegui abrir suas anotações agora.' } }, requestId);
+          break;
+        }
+      }
       // Pergunta por voz: também vai para as telas da NIA TV (noc/tv.ts).
       const tv = request.voice ? rodadaDeVoz(String(request.message), clientUsers.get(clientId) || 'NOC') : null;
 

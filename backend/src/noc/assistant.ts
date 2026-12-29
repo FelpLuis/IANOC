@@ -65,7 +65,10 @@ export function llmLabel(): string {
 /** O SDK resolve credencial de várias fontes; aqui basta saber se alguma existe. */
 export function llmConfigured(): boolean {
   if (usesNative()) return true;
-  if (!usesClaude()) return openAiConfigured();
+  return usesClaude() ? claudeConfigured() : openAiConfigured();
+}
+
+export function claudeConfigured(): boolean {
   return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE || process.env.CLAUDE_ENABLED === 'true');
 }
 
@@ -91,12 +94,21 @@ export async function askAssistant(
     const a = await analisarImagens(imagens, mensagem).catch(() => null);
     if (a) userMessage = `${mensagem}\n\n[Imagem anexada] ${a.descricao}\nTexto na imagem:\n${a.texto || '(nenhum)'}`;
   }
-  if (!usesClaude()) return askOpenAiCompatible(sessionId, userMessage, onEvent);
+  return usesClaude() ? askClaude(sessionId, userMessage, onEvent) : askOpenAiCompatible(sessionId, userMessage, onEvent);
+}
+
+/** Claude com as ferramentas do NOC, qualquer que seja o LLM_PROVIDER do chat (usado pelo Echo Dot). */
+export async function askClaude(
+  sessionId: string,
+  userMessage: string,
+  onEvent: (event: AssistantEvent) => void = () => {},
+  effort = nocConfig.llm.effort,
+): Promise<AssistantReply> {
   const history = histories.get(sessionId) ?? [];
   histories.set(sessionId, history);
   const before = history.length;
   try {
-    const reply = await runTurn(history, userMessage, onEvent);
+    const reply = await runTurn(history, userMessage, onEvent, effort);
     trimHistory(history);
     return reply;
   } catch (error) {
@@ -106,7 +118,7 @@ export async function askAssistant(
   }
 }
 
-async function runTurn(history: MessageParam[], userMessage: string, onEvent: (event: AssistantEvent) => void): Promise<AssistantReply> {
+async function runTurn(history: MessageParam[], userMessage: string, onEvent: (event: AssistantEvent) => void, effort: typeof nocConfig.llm.effort): Promise<AssistantReply> {
   history.push({ role: 'user', content: `[Agora: ${nowSaoPaulo()} (America/Sao_Paulo)]\n\n${userMessage}` });
 
   const [system, tools] = [await systemPrompt(), availableTools()];
@@ -122,7 +134,7 @@ async function runTurn(history: MessageParam[], userMessage: string, onEvent: (e
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       thinking: { type: 'adaptive' },
-      output_config: { effort: nocConfig.llm.effort },
+      output_config: { effort },
       system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
       tools,
       // Na última rodada o modelo não pode mais consultar e tem de responder com o que já apurou.

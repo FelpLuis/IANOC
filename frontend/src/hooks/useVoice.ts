@@ -272,6 +272,59 @@ function speakBrowser(parts: string[], alive: () => boolean): Promise<boolean> {
   });
 }
 
+// ------------------------------------------------------------------ chamar pelo nome
+
+// Reconhecedor à espera do nome. O navegador só aceita um por vez: startListening o encerra antes.
+let esperaNome: Recognition | null = null;
+
+/** O que foi dito depois de "NIA" ('' se foi só o nome); null se não chamou. */
+export function depoisDoNome(frase: string): string | null {
+  const m = frase.match(/(?:^|[\s,.!?])n[ií]a(?=$|[\s,.!?])[\s,.!?]*(.*)$/i);
+  return m ? m[1].trim() : null;
+}
+
+/** Enquanto `ativo`, ouve sem parar e chama `onNome` quando alguém diz o nome da assistente. */
+export function useChamarPeloNome(ativo: boolean, onNome: (resto: string) => void, onErro: (mensagem: string) => void) {
+  const ref = useRef({ onNome, onErro });
+  ref.current = { onNome, onErro };
+  useEffect(() => {
+    const Ctor = RecognitionCtor();
+    if (!ativo || !Ctor) return;
+    let timer = 0;
+    let rec: Recognition;
+    const ouvir = () => {
+      let resto: string | null = null;
+      let erro = '';
+      rec = new Ctor();
+      esperaNome = rec;
+      rec.lang = 'pt-BR';
+      rec.interimResults = false;
+      rec.continuous = true;
+      rec.maxAlternatives = 1;
+      rec.onresult = (e) => {
+        for (let i = e.resultIndex; i < e.results.length && resto === null; i++) if (e.results[i].isFinal) resto = depoisDoNome(e.results[i][0].transcript);
+        if (resto !== null) rec.stop();
+      };
+      rec.onerror = (e) => { if (e.error !== 'aborted' && e.error !== 'no-speech') erro = RECOGNITION_ERRORS[e.error] ?? `Falha no reconhecimento de voz (${e.error}).`; };
+      // O navegador encerra a escuta de tempos em tempos: recomeça até alguém chamar.
+      rec.onend = () => {
+        esperaNome = null;
+        if (resto !== null) ref.current.onNome(resto);
+        else if (erro) ref.current.onErro(erro);
+        else timer = window.setTimeout(ouvir, 400);
+      };
+      try { rec.start(); } catch { timer = window.setTimeout(ouvir, 1000); }
+    };
+    ouvir();
+    return () => {
+      window.clearTimeout(timer);
+      rec.onend = null;
+      rec.abort();
+      if (esperaNome === rec) esperaNome = null;
+    };
+  }, [ativo]);
+}
+
 // ------------------------------------------------------------------ hook
 
 export function useVoice(opts: { serverTranscription: boolean; serverSpeech: boolean; aiEffect: boolean }) {
@@ -425,6 +478,9 @@ export function useVoice(opts: { serverTranscription: boolean; serverSpeech: boo
       return onEnd('', 'error');
     }
 
+    const espera = esperaNome;
+    if (espera) await new Promise<void>((ok) => { espera.onend = () => { esperaNome = null; ok(); }; espera.abort(); });
+
     // Com transcrição no servidor (Whisper), grava e manda para lá: funciona igual em
     // qualquer navegador. O reconhecimento do próprio navegador depende de um serviço
     // externo que falha no Edge, Brave e navegadores embutidos (erro "network").
@@ -566,7 +622,7 @@ export function useVoice(opts: { serverTranscription: boolean; serverSpeech: boo
   }, []);
 
   return {
-    canListen, canSpeak, listening, transcribing, interim, speaking, error, level,
+    canListen, canSpeak, browserStt, setError, listening, transcribing, interim, speaking, error, level,
     clearError: () => setError(null),
     startListening, stopListening, abortListening, speak, stopSpeaking,
   };

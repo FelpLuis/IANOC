@@ -315,6 +315,8 @@ export interface ChatRequest {
   voice?: boolean;
   /** Imagens anexadas (ids devolvidos por POST /api/imagens). */
   imagens?: string[];
+  /** Anotações do usuário ligadas à pergunta (preenchido pelo servidor, noc/pessoal.ts). */
+  anotacoes?: string;
 }
 
 export interface ChatResponse {

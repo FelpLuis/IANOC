@@ -16,6 +16,7 @@ import {
   Printer,
   FileBarChart,
   AudioLines,
+  Ear,
   Box,
   ShieldAlert,
   Signal,
@@ -27,7 +28,7 @@ import {
 } from 'lucide-react';
 import { enviarImagem } from '../utils/imagem';
 import { cn, formatRelativeTime } from '../utils/helpers';
-import { earcon, markdownToSpeech, resumoFalado, useVoice, type ListenEnd } from '../hooks/useVoice';
+import { earcon, markdownToSpeech, resumoFalado, useChamarPeloNome, useVoice, type ListenEnd } from '../hooks/useVoice';
 import { abrirDocumento, downloadMarkdown } from '../utils/report';
 import { DashboardCard } from './dashboard/DashboardCard';
 import { VoiceStatus } from './VoiceStatus';
@@ -161,6 +162,8 @@ export function ChatInterface({
   // Modo conversa: depois de responder, volta a ouvir sozinho, sem clicar.
   const [conversation, setConversation] = useState(false);
   const conversationRef = useRef(false);
+  // Chamar pelo nome ("NIA, …"): microfone sempre aberto, então nunca liga sozinho ao recarregar.
+  const [peloNome, setPeloNome] = useState(false);
   const emptyListens = useRef(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -193,12 +196,13 @@ export function ChatInterface({
     const last = messages[messages.length - 1];
     if (!last || last.role !== 'assistant' || last.id === lastSpokenId.current) return;
     lastSpokenId.current = last.id;
+    if (last.metadata?.lembrete) { voice.speak(markdownToSpeech(last.metadata.falar ?? last.content), { append: true }); return; }
     const byVoice = awaitingVoiceReply.current;
     awaitingVoiceReply.current = false;
     if (!(byVoice || autoSpeak)) return;
     // Entra na fila depois da frase de espera ("Consultando o Zabbix."), sem cortá-la.
     // Fala só o recado direto; o conteúdo completo está na tela.
-    voice.speak(resumoFalado(last.content), { append: true }).then((finished) => {
+    voice.speak(last.metadata?.falar ? markdownToSpeech(last.metadata.falar) : resumoFalado(last.content), { append: true }).then((finished) => {
       if (finished && conversationRef.current) listen();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -272,6 +276,12 @@ export function ChatInterface({
       if (conversationRef.current) voice.startListening(onHeard);
     }, 180);
   }
+
+  useChamarPeloNome(
+    peloNome && !conversation && !isLoading && !voice.listening && !voice.transcribing && !voice.speaking,
+    (resto) => (resto ? onHeard(resto) : voice.startListening(onHeard)),
+    (mensagem) => { setPeloNome(false); voice.setError(mensagem); },
+  );
 
   const handleMic = () => {
     if (voice.listening) { voice.stopListening(); return; }
@@ -697,6 +707,17 @@ export function ChatInterface({
             {voice.canListen && voice.canSpeak && (
               <button type="button" onClick={toggleConversation} className={conversation ? 'icon-btn-active' : 'icon-btn'} title={conversation ? 'Encerrar modo conversa (Esc)' : 'Modo conversa: falar e ouvir sem clicar'}>
                 <AudioLines className="h-5 w-5" />
+              </button>
+            )}
+            {voice.browserStt && window.isSecureContext && (
+              <button
+                type="button"
+                onClick={() => setPeloNome(!peloNome)}
+                aria-pressed={peloNome}
+                className={peloNome ? 'icon-btn-active' : 'icon-btn'}
+                title={peloNome ? 'Ouvindo o nome: diga "NIA" e a pergunta. Clique para desligar o microfone' : 'Chamar pelo nome: diga "NIA" e a pergunta. O microfone fica aberto e o áudio passa pelo serviço de voz do navegador'}
+              >
+                <Ear className="h-5 w-5" />
               </button>
             )}
             {voice.canListen && (

@@ -82,6 +82,21 @@ Padrão sem configurar: `TTS_PROVIDER=edge` (voz neural Francisca). Com `TTS_PRO
 `FISH_API_KEY` e `FISH_VOICE_ID`, usa um modelo de voz da Fish Audio (escolha uma voz original ou
 licenciada); se a Fish falhar, volta para a Francisca.
 
+**Assistente pessoal** (`noc/pessoal.ts`; funções inspiradas no [OpenUltron](https://github.com/codeWithNitish01/OpenUltron)),
+por texto ou voz, em qualquer `LLM_PROVIDER` e sem chave de IA. Cada usuário só vê o que é dele:
+- **Chamar pelo nome:** o botão da orelha deixa o microfone aberto; diga "NIA, quais alarmes estão ativos?".
+  Chrome/Edge, com a aba aberta. O áudio passa pelo serviço de voz do navegador; desliga ao recarregar.
+- **Anotações:** "lembre que o rack 3 fica no Boqueirão", "o que você lembra sobre o Boqueirão?", "esqueça rack 3".
+- **Lembretes:** "me lembre de ligar para a operadora em 20 minutos" (ou "às 15h", "amanhã às 9"). O aviso aparece e é
+  falado no chat aberto; com a NIA fechada, espera a próxima vez que a pessoa entrar.
+- **Briefing:** "briefing" traz lembretes, alarmes e a fila do atendimento.
+- **Rotinas:** "quando eu disser bom dia, faça briefing".
+
+Tudo fica em `<dados>/pessoal.json`, em texto aberto; senha, token, CPF e cartão são recusados.
+
+**Echo Dot:** "Alexa, abre minha nia" e pergunte à NIA sem tela; o Claude responde com as ferramentas do NOC.
+Configuração em [docs/alexa/README.md](docs/alexa/README.md).
+
 **Voz:** botão de microfone no chat (Chrome/Edge reconhecem fala em pt-BR) e leitura das
 respostas em voz alta (botão de alto-falante liga a leitura automática). Pergunta feita por
 voz é respondida com um resumo falado primeiro. O navegador só libera o microfone em

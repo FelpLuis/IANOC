@@ -43,10 +43,19 @@ const INSTRUCOES = [
   'Responda só com o texto reescrito.',
 ].join(' ');
 
+/** Posição do primeiro bloco que é texto corrido (nem título, tabela, lista, citação ou código). */
+const indiceFalado = (blocos: string[]) => blocos.findIndex((b) => b.trim() && !/^\s*(#|\||[-*+] |\d+[.)] |>|```)/.test(b));
+
+/** Só o trecho da resposta que é para ser falado. */
+export function paragrafoFalado(markdown: string): string {
+  const blocos = markdown.split(/\n\s*\n/);
+  return blocos[indiceFalado(blocos)] ?? 'A resposta está pronta, mas só dá para ver na tela da NIA.';
+}
+
 /** Reescreve o parágrafo falado em tom de conversa (até ~5 s); devolve o markdown com o novo começo. */
 export async function emTomDeConversa(markdown: string): Promise<string> {
   const blocos = markdown.split(/\n\s*\n/);
-  const i = blocos.findIndex((b) => b.trim() && !/^\s*(#|\||[-*+] |\d+[.)] |>|```)/.test(b));
+  const i = indiceFalado(blocos);
   if (i < 0) return markdown;
   const original = blocos[i].trim();
   if (original.length < 25) { blocos[i] = simplificarFala(original); return blocos.join('\n\n'); }
