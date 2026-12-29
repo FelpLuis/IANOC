@@ -14,6 +14,7 @@ import { rootCertificates } from 'node:tls';
 import type { Request, Response } from 'express';
 import { askAssistant, askClaude, claudeConfigured, type AssistantEvent } from './assistant.js';
 import { paragrafoFalado, simplificarFala } from './falado.js';
+import { anotacoesSobre, pessoal, USUARIO_ECHO } from './pessoal.js';
 import { rodadaDeVoz } from './tv.js';
 
 // ---------------------------------------------------------------- assinatura da Amazon
@@ -80,7 +81,7 @@ interface PedidoAlexa {
 export const INICIO: Record<string, string> = {
   PerguntaIntent: '', QualIntent: 'qual', QuaisIntent: 'quais', QuantosIntent: 'quantos', QuantasIntent: 'quantas',
   QuemIntent: 'quem', ComoIntent: 'como', OndeIntent: 'onde', QuandoIntent: 'quando', PorQueIntent: 'por que',
-  OQueIntent: 'o que', TemIntent: 'tem', ExisteIntent: 'existe', EstaIntent: 'está',
+  OQueIntent: 'o que', TemIntent: 'tem', ExisteIntent: 'existe', EstaIntent: 'está', LembreIntent: 'lembre que', EsquecaIntent: 'esqueça',
 };
 
 function falar(texto: string, encerrar = false) {
@@ -139,14 +140,17 @@ export async function conversar(p: PedidoAlexa, perguntar: (usuario: string, per
 
 const ECO = '[voz] [Echo Dot, sem tela: responda só com o parágrafo falado, sem detalhes depois. Outras pessoas podem ouvir: não diga CPF, telefone, endereço nem senha]';
 
-async function perguntarNia(usuario: string, pergunta: string): Promise<string> {
-  console.log(`[alexa] ${pergunta.slice(0, 200)}`);
+async function perguntarNia(usuario: string, dita: string): Promise<string> {
+  console.log(`[alexa] ${dita.slice(0, 200)}`);
+  const p = await pessoal(USUARIO_ECHO, dita);
+  if ('resposta' in p) return simplificarFala(p.resposta.falar ?? paragrafoFalado(p.resposta.texto));
+  const { pergunta } = p;
   const tv = rodadaDeVoz(pergunta, 'Echo Dot');
   const evento = (e: AssistantEvent) => tv.evento(e as Parameters<typeof tv.evento>[0]);
   try {
     // Sem credencial do Claude, responde o modelo configurado em LLM_PROVIDER (o motor nativo, por padrão).
     const r = claudeConfigured()
-      ? await askClaude(`alexa:${usuario}`, `${ECO} ${pergunta}`, evento, 'low')
+      ? await askClaude(`alexa:${usuario}`, `${ECO} ${pergunta}${anotacoesSobre(USUARIO_ECHO, pergunta)}`, evento, 'low')
       : await askAssistant(`alexa:${usuario}`, `[voz] ${pergunta}`, evento);
     tv.fim(r.text, { modelo: r.model });
     return simplificarFala(paragrafoFalado(r.text));

@@ -89,6 +89,12 @@ export function useAgent() {
       }
     });
 
+    // Lembrete na hora marcada: entra na conversa sem ser resposta a uma pergunta.
+    const unsubscribeLembrete = ws.on('lembrete', (msg) => {
+      const e = msg.payload as { message: string; falar?: string };
+      setMessages(prev => [...prev, { id: `lembrete-${Date.now()}-${prev.length}`, role: 'assistant', content: e.message, timestamp: Date.now(), metadata: { falar: e.falar, lembrete: true } }]);
+    });
+
     const unsubscribeToolStart = ws.on('tool_start', (msg) => {
       const e = msg.payload as { id: string; name: string; input?: unknown };
       setToolActivity(prev => [...prev, { id: e.id, name: e.name, input: e.input, done: false }]);
@@ -174,6 +180,7 @@ export function useAgent() {
     return () => {
       unsubscribeWelcome();
       unsubscribeChat();
+      unsubscribeLembrete();
       unsubscribeToolStart();
       unsubscribeToolEnd();
       unsubscribeOpen();

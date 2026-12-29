@@ -259,6 +259,10 @@ export interface MessageMetadata {
   tokensUsed?: number;
   modelUsed?: string;
   toolsUsed?: string[];
+  /** O que a voz lê inteiro, no lugar da primeira frase da resposta. */
+  falar?: string;
+  /** Lembrete que chegou sozinho: é sempre falado. */
+  lembrete?: boolean;
 }
 
 export type UserIntent = 
@@ -348,6 +352,7 @@ export type WSMessageType =
   | 'tv_resultado'
   | 'chat_start'
   | 'chat_response'
+  | 'lembrete'
   | 'memory'
   | 'projects'
   | 'project'

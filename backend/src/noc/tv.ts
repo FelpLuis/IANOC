@@ -47,6 +47,7 @@ export function inscreverTv(ws: WebSocket) {
   enviar(ws, 'tv_historico', { resultados: historico, telas: telas.size });
 }
 
+export const ehTela = (ws: WebSocket) => telas.has(ws);
 export const telasConectadas = () => telas.size;
 
 /** Acompanha uma pergunta por voz do começo ao fim e repassa às TVs. */

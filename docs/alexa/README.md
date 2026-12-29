@@ -34,4 +34,6 @@ ligar `IANOC_ACESSO_PUBLICO`: só `/api/alexa` fica fora do filtro de IP, e recu
 - A palavra de ativação continua sendo a da Alexa: o Echo não aceita "Jarvis" sozinho.
 - A Alexa espera só 8 segundos. Se a consulta demorar, a NIA avisa; diga "continua". A resposta fica guardada por 10 minutos.
 - Sem `ANTHROPIC_API_KEY`, responde o modelo de `LLM_PROVIDER` (o motor nativo, por padrão).
-- Só leitura. Cadastros continuam exigindo a confirmação de um administrador na tela.
+- Anotações, rotinas e briefing também funcionam ("lembre que…", "briefing"), numa lista única do Echo, que qualquer pessoa perto dele
+  ouve. Lembrete com hora, no Echo, é com a própria Alexa.
+- Só leitura nos sistemas da rede. Cadastros continuam exigindo a confirmação de um administrador na tela.

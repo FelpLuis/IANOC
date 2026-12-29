@@ -177,6 +177,30 @@
           ]
         },
         {
+          "name": "LembreIntent",
+          "slots": [
+            {
+              "name": "pergunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "lembre que {pergunta}"
+          ]
+        },
+        {
+          "name": "EsquecaIntent",
+          "slots": [
+            {
+              "name": "pergunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "esqueça {pergunta}"
+          ]
+        },
+        {
           "name": "ContinuarIntent",
           "slots": [],
           "samples": [
