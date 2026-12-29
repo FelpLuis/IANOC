@@ -82,6 +82,9 @@ Padrão sem configurar: `TTS_PROVIDER=edge` (voz neural Francisca). Com `TTS_PRO
 `FISH_API_KEY` e `FISH_VOICE_ID`, usa um modelo de voz da Fish Audio (escolha uma voz original ou
 licenciada); se a Fish falhar, volta para a Francisca.
 
+**Echo Dot:** "Alexa, abre meu jarvis" e pergunte à NIA sem tela; o Claude responde com as ferramentas do NOC.
+Configuração em [docs/alexa/README.md](docs/alexa/README.md).
+
 **Voz:** botão de microfone no chat (Chrome/Edge reconhecem fala em pt-BR) e leitura das
 respostas em voz alta (botão de alto-falante liga a leitura automática). Pergunta feita por
 voz é respondida com um resumo falado primeiro. O navegador só libera o microfone em

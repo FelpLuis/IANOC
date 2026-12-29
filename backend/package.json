@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "scan": "tsx src/scripts/scan-projects.ts",
-    "noc:selftest": "tsx src/scripts/noc-selftest.ts"
+    "noc:selftest": "tsx src/scripts/noc-selftest.ts",
+    "alexa:selftest": "tsx src/scripts/alexa-selftest.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",

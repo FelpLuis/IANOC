@@ -20,6 +20,7 @@ import { warmKokoro } from './noc/kokoro.js';
 import multer from 'multer';
 import { adicionarArquivo as kbAdicionar, caminhoArquivo as kbCaminho, listar as kbListar, obter as kbObter, remover as kbRemover, type KbTipo } from './noc/kb.js';
 import { gerarDocumento, lerIdentidade, salvarIdentidade } from './noc/documento.js';
+import { handleAlexa } from './noc/alexa.js';
 import { inscreverTv, rodadaDeVoz } from './noc/tv.js';
 import { alarmesDaCidade, mapaDaCidade } from './noc/mapa.js';
 import { guardarImagem } from './noc/imagens.js';
@@ -67,6 +68,8 @@ const PROJECT_ROUTES = ['/agent/scan', '/agent/scan-all', '/agent/discover', '/a
 const PROJECT_WS_TYPES = new Set(['scan', 'scan_all', 'get_files', 'execute_action']);
 
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
+// Echo Dot: vem dos servidores da Amazon, sem login e fora de IANOC_ALLOWED_IPS; vale a assinatura do pedido (noc/alexa.ts).
+if (process.env.ALEXA_SKILL_ID) app.post('/api/alexa', express.raw({ type: 'application/json', limit: '64kb' }), handleAlexa);
 // Antes de tudo (inclusive da tela de login): só os IPs liberados em IANOC_ALLOWED_IPS.
 app.use((req, res, next) => {
   if (ipAllowed(req.socket.remoteAddress, req.headers['x-forwarded-for'], req.headers['x-forwarded-proto'])) return next();
