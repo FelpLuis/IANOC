@@ -84,8 +84,8 @@ licenciada); se a Fish falhar, volta para a Francisca.
 
 **Assistente pessoal** (`noc/pessoal.ts`; funções inspiradas no [OpenUltron](https://github.com/codeWithNitish01/OpenUltron)),
 por texto ou voz, em qualquer `LLM_PROVIDER` e sem chave de IA. Cada usuário só vê o que é dele:
-- **Chamar pelo nome:** o botão da orelha deixa o microfone aberto; diga "Jarvis, quais alarmes estão ativos?" (vale também
-  "NIA" e "Ultron"). Chrome/Edge, com a aba aberta. O áudio passa pelo serviço de voz do navegador; desliga ao recarregar.
+- **Chamar pelo nome:** o botão da orelha deixa o microfone aberto; diga "NIA, quais alarmes estão ativos?".
+  Chrome/Edge, com a aba aberta. O áudio passa pelo serviço de voz do navegador; desliga ao recarregar.
 - **Anotações:** "lembre que o rack 3 fica no Boqueirão", "o que você lembra sobre o Boqueirão?", "esqueça rack 3".
 - **Lembretes:** "me lembre de ligar para a operadora em 20 minutos" (ou "às 15h", "amanhã às 9"). O aviso aparece e é
   falado no chat aberto; com a NIA fechada, espera a próxima vez que a pessoa entrar.
@@ -94,7 +94,7 @@ por texto ou voz, em qualquer `LLM_PROVIDER` e sem chave de IA. Cada usuário s�
 
 Tudo fica em `<dados>/pessoal.json`, em texto aberto; senha, token, CPF e cartão são recusados.
 
-**Echo Dot:** "Alexa, abre meu jarvis" e pergunte à NIA sem tela; o Claude responde com as ferramentas do NOC.
+**Echo Dot:** "Alexa, abre minha nia" e pergunte à NIA sem tela; o Claude responde com as ferramentas do NOC.
 Configuração em [docs/alexa/README.md](docs/alexa/README.md).
 
 **Voz:** botão de microfone no chat (Chrome/Edge reconhecem fala em pt-BR) e leitura das

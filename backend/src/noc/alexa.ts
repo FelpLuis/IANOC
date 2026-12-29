@@ -1,5 +1,5 @@
 /**
- * NIA no Echo Dot ("Alexa, abre meu jarvis"): endpoint HTTPS de uma skill privada da Alexa.
+ * NIA no Echo Dot ("Alexa, abre minha nia"): endpoint HTTPS de uma skill privada da Alexa.
  *
  * A Alexa transcreve a pergunta e manda para POST /api/alexa; o Claude responde com as mesmas
  * ferramentas de leitura do chat, e a Alexa fala. Não há login nem filtro de IP nesta rota: quem

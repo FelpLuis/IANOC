@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "meu jarvis",
+      "invocationName": "minha nia",
       "intents": [
         {
           "name": "PerguntaIntent",

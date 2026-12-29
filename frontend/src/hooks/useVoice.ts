@@ -277,9 +277,9 @@ function speakBrowser(parts: string[], alive: () => boolean): Promise<boolean> {
 // Reconhecedor à espera do nome. O navegador só aceita um por vez: startListening o encerra antes.
 let esperaNome: Recognition | null = null;
 
-/** O que foi dito depois de "Jarvis", "NIA" ou "Ultron" ('' se foi só o nome); null se não chamou. */
+/** O que foi dito depois de "NIA" ('' se foi só o nome); null se não chamou. */
 export function depoisDoNome(frase: string): string | null {
-  const m = frase.match(/(?:^|[\s,.!?])(?:j[aá]rvis|nia|ultron)(?=$|[\s,.!?])[\s,.!?]*(.*)$/i);
+  const m = frase.match(/(?:^|[\s,.!?])n[ií]a(?=$|[\s,.!?])[\s,.!?]*(.*)$/i);
   return m ? m[1].trim() : null;
 }
 

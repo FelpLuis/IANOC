@@ -37,7 +37,7 @@ try {
   assert.match(await diz('ana', 'quando eu disser notas faça minhas anotações'), /Rotina criada/);
   assert.match(await diz('ana', 'notas'), /2 itens/);
 
-  assert.match(await diz('ana', 'Jarvis, me lembre de ligar para a operadora em 1 minuto'), /Combinado/);
+  assert.match(await diz('ana', 'NIA, me lembre de ligar para a operadora em 1 minuto'), /Combinado/);
   assert.match(await diz('ana', 'me lembre de ligar'), /Para quando/);
   assert.match(await diz(USUARIO_ECHO, 'me lembre de ligar em 5 minutos'), /Alexa/);
   assert.match(await diz('ana', 'meus lembretes'), /ligar para a operadora/);

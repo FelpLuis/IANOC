@@ -162,7 +162,7 @@ export function ChatInterface({
   // Modo conversa: depois de responder, volta a ouvir sozinho, sem clicar.
   const [conversation, setConversation] = useState(false);
   const conversationRef = useRef(false);
-  // Chamar pelo nome ("Jarvis, …"): microfone sempre aberto, então nunca liga sozinho ao recarregar.
+  // Chamar pelo nome ("NIA, …"): microfone sempre aberto, então nunca liga sozinho ao recarregar.
   const [peloNome, setPeloNome] = useState(false);
   const emptyListens = useRef(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -715,7 +715,7 @@ export function ChatInterface({
                 onClick={() => setPeloNome(!peloNome)}
                 aria-pressed={peloNome}
                 className={peloNome ? 'icon-btn-active' : 'icon-btn'}
-                title={peloNome ? 'Ouvindo o nome: diga "Jarvis" e a pergunta. Clique para desligar o microfone' : 'Chamar pelo nome: diga "Jarvis" e a pergunta. O microfone fica aberto e o áudio passa pelo serviço de voz do navegador'}
+                title={peloNome ? 'Ouvindo o nome: diga "NIA" e a pergunta. Clique para desligar o microfone' : 'Chamar pelo nome: diga "NIA" e a pergunta. O microfone fica aberto e o áudio passa pelo serviço de voz do navegador'}
               >
                 <Ear className="h-5 w-5" />
               </button>

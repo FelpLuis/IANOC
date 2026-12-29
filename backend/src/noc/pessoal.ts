@@ -128,7 +128,7 @@ async function briefing(usuario: string, meus: Item[], onEvent: (e: AssistantEve
  * assistente (a própria, ou a ação da rotina que a frase disparou).
  */
 export async function pessoal(usuario: string, pergunta: string, onEvent: (e: AssistantEvent) => void = () => {}): Promise<{ resposta: RespostaPessoal } | { pergunta: string }> {
-  const limpar = (s: string) => s.normalize('NFC').trim().replace(/^(nia|jarvis|ultron)[\s,]+/i, '').replace(/[\s.!?]+$/, '');
+  const limpar = (s: string) => s.normalize('NFC').trim().replace(/^nia[\s,]+/i, '').replace(/[\s.!?]+$/, '');
   const meus = itens().filter((i) => i.usuario === usuario);
   let o = limpar(pergunta);
   const rotina = meus.find((i) => i.gatilho === simples(o));
