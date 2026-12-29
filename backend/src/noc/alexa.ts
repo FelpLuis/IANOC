@@ -1,9 +1,9 @@
 /**
  * NIA no Echo Dot ("Alexa, abre minha nia"): endpoint HTTPS de uma skill privada da Alexa.
  *
- * A Alexa transcreve a pergunta e manda para POST /api/alexa; o Claude responde com as mesmas
- * ferramentas de leitura do chat, e a Alexa fala. Não há login nem filtro de IP nesta rota: quem
- * a protege é a assinatura da Amazon em cada pedido e o ID da skill (ALEXA_SKILL_ID).
+ * A Alexa transcreve a pergunta e manda para POST /api/alexa; o motor nativo da NIA
+ * responde, qualquer que seja o LLM_PROVIDER (sem custo), e a Alexa fala. Não há login nem filtro
+ * de IP nesta rota: quem a protege é a assinatura da Amazon em cada pedido e o ID da skill (ALEXA_SKILL_ID).
  *
  * A Alexa espera só ~8 s. Consulta mais longa continua rodando aqui, e a resposta sai na
  * próxima fala da pessoa ("continua") ou quando ela abrir a skill de novo.
@@ -12,9 +12,10 @@
 import { verify, X509Certificate } from 'node:crypto';
 import { rootCertificates } from 'node:tls';
 import type { Request, Response } from 'express';
-import { askAssistant, askClaude, claudeConfigured, type AssistantEvent } from './assistant.js';
+import type { AssistantEvent } from './assistant.js';
 import { paragrafoFalado, simplificarFala } from './falado.js';
-import { anotacoesSobre, pessoal, USUARIO_ECHO } from './pessoal.js';
+import { askNative } from './native/engine.js';
+import { pessoal, USUARIO_ECHO } from './pessoal.js';
 import { rodadaDeVoz } from './tv.js';
 
 // ---------------------------------------------------------------- assinatura da Amazon
@@ -138,8 +139,6 @@ export async function conversar(p: PedidoAlexa, perguntar: (usuario: string, per
   return falar(resposta);
 }
 
-const ECO = '[voz] [Echo Dot, sem tela: responda só com o parágrafo falado, sem detalhes depois. Outras pessoas podem ouvir: não diga CPF, telefone, endereço nem senha]';
-
 async function perguntarNia(usuario: string, dita: string): Promise<string> {
   console.log(`[alexa] ${dita.slice(0, 200)}`);
   const p = await pessoal(USUARIO_ECHO, dita);
@@ -148,10 +147,7 @@ async function perguntarNia(usuario: string, dita: string): Promise<string> {
   const tv = rodadaDeVoz(pergunta, 'Echo Dot');
   const evento = (e: AssistantEvent) => tv.evento(e as Parameters<typeof tv.evento>[0]);
   try {
-    // Sem credencial do Claude, responde o modelo configurado em LLM_PROVIDER (o motor nativo, por padrão).
-    const r = claudeConfigured()
-      ? await askClaude(`alexa:${usuario}`, `${ECO} ${pergunta}${anotacoesSobre(USUARIO_ECHO, pergunta)}`, evento, 'low')
-      : await askAssistant(`alexa:${usuario}`, `[voz] ${pergunta}`, evento);
+    const r = await askNative(`alexa:${usuario}`, `[voz] ${pergunta}`, evento);
     tv.fim(r.text, { modelo: r.model });
     return simplificarFala(paragrafoFalado(r.text));
   } catch (e) {
